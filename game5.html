@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cyber Jumper — PocketGame</title>
+  <style>
+    :root {
+      --bg: #070913;
+      --panel: #0f1428;
+      --border: #1f2a4d;
+      --accent: #00f5d4;
+      --accent2: #ff2a85;
+      --text: #e6f1ff;
+      --muted: #8a99c0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    header {
+      width: 100%;
+      max-width: 960px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      font-size: 1.1rem;
+      color: var(--accent);
+    }
+    .hud {
+      display: flex;
+      gap: 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      align-items: center;
+    }
+    .hud span b { color: var(--accent); }
+    .btn-group { display: flex; gap: 8px; }
+    button, a.btn {
+      background: #161e3d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.15s;
+    }
+    button:hover, a.btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    button.primary {
+      background: var(--accent);
+      color: #050811;
+      border-color: var(--accent);
+    }
+    button.primary:hover { filter: brightness(1.1); color: #050811; }
+
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 9;
+      max-height: 74vh;
+      margin-top: 12px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(0, 245, 212, 0.12);
+      background: #05070f;
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(7, 9, 19, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 10;
+    }
+    .overlay.hidden { display: none; }
+    .overlay h1 {
+      font-size: clamp(1.6rem, 4vw, 2.5rem);
+      color: var(--accent);
+      text-shadow: 0 0 15px rgba(0, 245, 212, 0.5);
+      margin-bottom: 8px;
+    }
+    .overlay p {
+      color: var(--muted);
+      max-width: 520px;
+      margin-bottom: 18px;
+      line-height: 1.5;
+      font-size: 0.95rem;
+    }
+
+    .zone-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      width: 100%;
+      max-width: 680px;
+      max-height: 55vh;
+      overflow-y: auto;
+      padding: 6px;
+      margin-bottom: 16px;
+    }
+    .zone-card {
+      background: #121833;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px;
+      cursor: pointer;
+      transition: 0.15s;
+      text-align: center;
+    }
+    .zone-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .zone-card.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 12px rgba(0, 245, 212, 0.25);
+    }
+    .zone-card .z-num {
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: var(--accent);
+    }
+    .zone-card .z-name {
+      font-size: 0.78rem;
+      color: var(--text);
+      margin-top: 3px;
+    }
+
+    .controls-bar {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 16px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Mobile Touch Controls */
+    #touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 960px;
+      padding: 8px 16px 16px;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .touch-pad { display: flex; gap: 12px; }
+    .t-btn {
+      width: 64px;
+      height: 56px;
+      border-radius: 12px;
+      background: #141c3a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 1.3rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .t-btn:active { background: var(--accent); color: #050811; }
+    @media (max-width: 768px) {
+      #touch-controls { display: flex; }
+      .desktop-hint { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">⚡ CYBER JUMPER</div>
+    <div class="hud">
+      <span>Zone: <b id="hud-zone">1 / 11</b></span>
+      <span>Shards: <b id="hud-shards">0 / 0</b></span>
+      <span>Lives: <b id="hud-lives">3</b></span>
+      <span>Score: <b id="hud-score">0</b></span>
+    </div>
+    <div class="btn-group">
+      <button id="btn-zones">Zones (1–11)</button>
+      <button id="btn-restart">Restart</button>
+      <button id="btn-mute">🔊</button>
+      <a href="index.html" class="btn">← Hub</a>
+    </div>
+  </header>
+
+  <div id="game-wrap">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- Start / Zone Select Overlay -->
+    <div id="overlay" class="overlay">
+      <h1 id="ov-title">CYBER JUMPER</h1>
+      <p id="ov-desc">Navigate 11 neon zones, collect data shards, dodge patrol bots & lasers, and reach the extraction portal.</p>
+      <div id="zone-grid" class="zone-grid"></div>
+      <div class="btn-group">
+        <button id="ov-action" class="primary">Play Zone 1</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls-bar">
+    <span class="desktop-hint">Controls: <b>A / D</b> or <b>◀ / ▶</b> Move &nbsp;|&nbsp; <b>W / Space / ▲</b> Jump (Double Jump supported!) &nbsp;|&nbsp; <b>R</b> Restart</span>
+    <span id="zone-subtitle" style="color: var(--accent); font-weight: 600;">Zone 1: Neon Grid</span>
+  </div>
+
+  <div id="touch-controls">
+    <div class="touch-pad">
+      <div class="t-btn" id="t-left">◀</div>
+      <div class="t-btn" id="t-right">▶</div>
+    </div>
+    <div class="touch-pad">
+      <div class="t-btn" id="t-jump" style="width: 90px;">JUMP</div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  // HUD Elements
+  const hudZone = document.getElementById('hud-zone');
+  const hudShards = document.getElementById('hud-shards');
+  const hudLives = document.getElementById('hud-lives');
+  const hudScore = document.getElementById('hud-score');
+  const zoneSubtitle = document.getElementById('zone-subtitle');
+
+  // Overlay Elements
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ov-title');
+  const ovDesc = document.getElementById('ov-desc');
+  const ovAction = document.getElementById('ov-action');
+  const zoneGrid = document.getElementById('zone-grid');
+
+  // Audio Synth (Web Audio API - zero external files)
+  let muted = false;
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  function playTone(freq, type = 'sine', dur = 0.12, vol = 0.12) {
+    if (muted) return;
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + dur);
+  }
+
+  document.getElementById('btn-mute').onclick = (e) => {
+    muted = !muted;
+    e.target.textContent = muted ? '🔇' : '🔊';
+  };
+
+  // 11 Zone Definitions
+  // Platform types: 'solid', 'moving', 'crumble', 'ice', 'bounce'
+  const ZONES = [
+    {
+      name: "Neon Grid",
+      bg1: "#060b19", bg2: "#0d1b38", primary: "#00f5d4", hazard: "#ff2a85",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 1850, y: 330 },
+      platforms: [
+        { x: 0, y: 450, w: 420, h: 90, type: 'solid' },
+        { x: 480, y: 410, w: 220, h: 24, type: 'solid' },
+        { x: 760, y: 350, w: 220, h: 24, type: 'solid' },
+        { x: 1050, y: 420, w: 320, h: 120, type: 'solid' },
+        { x: 1440, y: 380, w: 180, h: 24, type: 'solid' },
+        { x: 1680, y: 400, w: 280, h: 140, type: 'solid' }
+      ],
+      shards: [
+        { x: 300, y: 400 }, { x: 580, y: 360 }, { x: 860, y: 300 },
+        { x: 1200, y: 370 }, { x: 1520, y: 330 }
+      ],
+      bots: [
+        { x: 1080, y: 392, minX: 1060, maxX: 1330, speed: 1.6 }
+      ],
+      lasers: [],
+      powerups: []
+    },
+    {
+      name: "Synth Skyline",
+      bg1: "#11071f", bg2: "#240e42", primary: "#b537f2", hazard: "#ffbe0b",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 2150, y: 230 },
+      platforms: [
+        { x: 0, y: 450, w: 340, h: 90, type: 'solid' },
+        { x: 410, y: 390, w: 160, h: 22, type: 'moving', mx: 120, my: 0, speed: 0.025 },
+        { x: 730, y: 340, w: 240, h: 24, type: 'solid' },
+        { x: 1040, y: 290, w: 160, h: 22, type: 'moving', mx: 0, my: 90, speed: 0.03 },
+        { x: 1280, y: 360, w: 300, h: 24, type: 'solid' },
+        { x: 1660, y: 310, w: 180, h: 24, type: 'solid' },
+        { x: 1920, y: 300, w: 320, h: 240, type: 'solid' }
+      ],
+      shards: [
+        { x: 260, y: 400 }, { x: 520, y: 330 }, { x: 840, y: 290 },
+        { x: 1110, y: 220 }, { x: 1420, y: 310 }, { x: 1740, y: 260 }
+      ],
+      bots: [
+        { x: 750, y: 312, minX: 735, maxX: 935, speed: 2.0 },
+        { x: 1300, y: 332, minX: 1285, maxX: 1545, speed: 2.2 }
+      ],
+      lasers: [],
+      powerups: [{ x: 840, y: 250, kind: 'shield' }]
+    },
+    {
+      name: "Plasma Foundry",
+      bg1: "#1a070b", bg2: "#380d16", primary: "#ff5400", hazard: "#00f5d4",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 2300, y: 310 },
+      platforms: [
+        { x: 0, y: 450, w: 380, h: 90, type: 'solid' },
+        { x: 450, y: 410, w: 340, h: 24, type: 'solid' },
+        { x: 860, y: 360, w: 160, h: 22, type: 'moving', mx: 130, my: 0, speed: 0.03 },
+        { x: 1210, y: 360, w: 380, h: 24, type: 'solid' },
+        { x: 1660, y: 310, w: 220, h: 24, type: 'solid' },
+        { x: 1950, y: 380, w: 440, h: 160, type: 'solid' }
+      ],
+      shards: [
+        { x: 300, y: 400 }, { x: 610, y: 330 }, { x: 980, y: 300 },
+        { x: 1390, y: 280 }, { x: 1760, y: 260 }, { x: 2100, y: 330 }
+      ],
+      bots: [
+        { x: 1240, y: 332, minX: 1220, maxX: 1550, speed: 2.3 }
+      ],
+      lasers: [
+        { x: 610, y: 374, w: 14, h: 36 },
+        { x: 1390, y: 324, w: 14, h: 36 },
+        { x: 2070, y: 344, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 1760, y: 220, kind: 'shield' }]
+    },
+    {
+      name: "Cyber Subways",
+      bg1: "#051412", bg2: "#0a2e29", primary: "#00ff87", hazard: "#ff2a85",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 2450, y: 360 },
+      platforms: [
+        { x: 0, y: 450, w: 450, h: 90, type: 'solid' },
+        { x: 240, y: 310, w: 220, h: 24, type: 'solid' },
+        { x: 530, y: 420, w: 380, h: 24, type: 'solid' },
+        { x: 580, y: 270, w: 260, h: 24, type: 'solid' },
+        { x: 990, y: 370, w: 180, h: 22, type: 'moving', mx: 150, my: 0, speed: 0.035 },
+        { x: 1390, y: 370, w: 420, h: 24, type: 'solid' },
+        { x: 1890, y: 320, w: 200, h: 24, type: 'solid' },
+        { x: 2170, y: 430, w: 380, h: 110, type: 'solid' }
+      ],
+      shards: [
+        { x: 340, y: 260 }, { x: 700, y: 220 }, { x: 700, y: 370 },
+        { x: 1120, y: 310 }, { x: 1580, y: 320 }, { x: 1980, y: 270 }
+      ],
+      bots: [
+        { x: 560, y: 392, minX: 540, maxX: 870, speed: 2.6 },
+        { x: 1420, y: 342, minX: 1400, maxX: 1770, speed: 2.8 }
+      ],
+      lasers: [
+        { x: 1590, y: 334, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 340, y: 220, kind: 'shield' }]
+    },
+    {
+      name: "Quantum Bridge",
+      bg1: "#071024", bg2: "#10254f", primary: "#38b6ff", hazard: "#ff3131",
+      spawn: { x: 60, y: 360 },
+      portal: { x: 2550, y: 260 },
+      platforms: [
+        { x: 0, y: 430, w: 300, h: 110, type: 'solid' },
+        { x: 370, y: 400, w: 150, h: 22, type: 'moving', mx: 160, my: 0, speed: 0.032 },
+        { x: 750, y: 360, w: 150, h: 22, type: 'moving', mx: 0, my: 100, speed: 0.035 },
+        { x: 990, y: 320, w: 240, h: 24, type: 'solid' },
+        { x: 1310, y: 320, w: 150, h: 22, type: 'moving', mx: 180, my: 0, speed: 0.038 },
+        { x: 1720, y: 290, w: 240, h: 24, type: 'solid' },
+        { x: 2040, y: 330, w: 150, h: 22, type: 'moving', mx: 140, my: -40, speed: 0.035 },
+        { x: 2400, y: 330, w: 260, h: 210, type: 'solid' }
+      ],
+      shards: [
+        { x: 490, y: 340 }, { x: 820, y: 270 }, { x: 1100, y: 270 },
+        { x: 1450, y: 260 }, { x: 1830, y: 240 }, { x: 2160, y: 240 }
+      ],
+      bots: [
+        { x: 1010, y: 292, minX: 1000, maxX: 1190, speed: 2.1 },
+        { x: 1740, y: 262, minX: 1730, maxX: 1920, speed: 2.3 }
+      ],
+      lasers: [],
+      powerups: [{ x: 1100, y: 230, kind: 'shield' }]
+    },
+    {
+      name: "Volt Reactor",
+      bg1: "#171404", bg2: "#332c08", primary: "#ffe600", hazard: "#ff2a85",
+      spawn: { x: 60, y: 400 },
+      portal: { x: 1950, y: 120 },
+      platforms: [
+        { x: 0, y: 470, w: 360, h: 70, type: 'solid' },
+        { x: 420, y: 450, w: 120, h: 20, type: 'bounce' },
+        { x: 620, y: 310, w: 260, h: 24, type: 'solid' },
+        { x: 950, y: 310, w: 120, h: 20, type: 'bounce' },
+        { x: 1150, y: 180, w: 280, h: 24, type: 'solid' },
+        { x: 1500, y: 240, w: 160, h: 22, type: 'moving', mx: 120, my: -60, speed: 0.035 },
+        { x: 1820, y: 190, w: 260, h: 350, type: 'solid' }
+      ],
+      shards: [
+        { x: 480, y: 340 }, { x: 740, y: 260 }, { x: 1010, y: 200 },
+        { x: 1280, y: 130 }, { x: 1600, y: 150 }
+      ],
+      bots: [
+        { x: 640, y: 282, minX: 630, maxX: 840, speed: 2.4 },
+        { x: 1170, y: 152, minX: 1160, maxX: 1390, speed: 2.6 }
+      ],
+      lasers: [
+        { x: 750, y: 274, w: 14, h: 36 },
+        { x: 1290, y: 144, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 1280, y: 95, kind: 'shield' }]
+    },
+    {
+      name: "Glitch Sector",
+      bg1: "#140617", bg2: "#2b0d33", primary: "#ff2a85", hazard: "#00f5d4",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 2450, y: 310 },
+      platforms: [
+        { x: 0, y: 450, w: 320, h: 90, type: 'solid' },
+        { x: 390, y: 410, w: 140, h: 22, type: 'crumble' },
+        { x: 600, y: 370, w: 140, h: 22, type: 'crumble' },
+        { x: 810, y: 330, w: 240, h: 24, type: 'solid' },
+        { x: 1130, y: 330, w: 140, h: 22, type: 'crumble' },
+        { x: 1350, y: 290, w: 140, h: 22, type: 'crumble' },
+        { x: 1570, y: 340, w: 260, h: 24, type: 'solid' },
+        { x: 1910, y: 340, w: 140, h: 22, type: 'crumble' },
+        { x: 2130, y: 380, w: 420, h: 160, type: 'solid' }
+      ],
+      shards: [
+        { x: 460, y: 360 }, { x: 670, y: 320 }, { x: 920, y: 280 },
+        { x: 1200, y: 280 }, { x: 1420, y: 240 }, { x: 1700, y: 290 }, { x: 1980, y: 290 }
+      ],
+      bots: [
+        { x: 830, y: 302, minX: 820, maxX: 1010, speed: 2.3 },
+        { x: 1590, y: 312, minX: 1580, maxX: 1790, speed: 2.5 }
+      ],
+      lasers: [
+        { x: 2260, y: 344, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 920, y: 240, kind: 'shield' }]
+    },
+    {
+      name: "Cryo Core",
+      bg1: "#04141f", bg2: "#0b2e45", primary: "#72efdd", hazard: "#ff4d6d",
+      spawn: { x: 60, y: 380 },
+      portal: { x: 2550, y: 340 },
+      platforms: [
+        { x: 0, y: 450, w: 320, h: 90, type: 'solid' },
+        { x: 390, y: 420, w: 380, h: 24, type: 'ice' },
+        { x: 850, y: 370, w: 360, h: 24, type: 'ice' },
+        { x: 1290, y: 330, w: 160, h: 22, type: 'moving', mx: 130, my: 0, speed: 0.032 },
+        { x: 1650, y: 360, w: 420, h: 24, type: 'ice' },
+        { x: 2150, y: 410, w: 480, h: 130, type: 'solid' }
+      ],
+      shards: [
+        { x: 570, y: 370 }, { x: 1020, y: 320 }, { x: 1410, y: 270 },
+        { x: 1850, y: 310 }, { x: 2320, y: 360 }
+      ],
+      bots: [
+        { x: 420, y: 392, minX: 400, maxX: 730, speed: 2.2 },
+        { x: 1680, y: 332, minX: 1660, maxX: 2030, speed: 2.6 }
+      ],
+      lasers: [
+        { x: 1030, y: 334, w: 14, h: 36 },
+        { x: 1860, y: 324, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 1410, y: 230, kind: 'shield' }]
+    },
+    {
+      name: "Solar Spire",
+      bg1: "#1c0d02", bg2: "#3d1e05", primary: "#ff9e00", hazard: "#ff0055",
+      spawn: { x: 60, y: 410 },
+      portal: { x: 2200, y: 110 },
+      platforms: [
+        { x: 0, y: 480, w: 340, h: 60, type: 'solid' },
+        { x: 410, y: 450, w: 110, h: 20, type: 'bounce' },
+        { x: 590, y: 320, w: 240, h: 24, type: 'solid' },
+        { x: 900, y: 270, w: 140, h: 22, type: 'crumble' },
+        { x: 1120, y: 220, w: 240, h: 24, type: 'solid' },
+        { x: 1430, y: 220, w: 110, h: 20, type: 'bounce' },
+        { x: 1620, y: 130, w: 240, h: 24, type: 'solid' },
+        { x: 1940, y: 180, w: 340, h: 360, type: 'solid' }
+      ],
+      shards: [
+        { x: 465, y: 340 }, { x: 700, y: 270 }, { x: 970, y: 220 },
+        { x: 1230, y: 170 }, { x: 1485, y: 110 }, { x: 1730, y: 80 }
+      ],
+      bots: [
+        { x: 610, y: 292, minX: 600, maxX: 790, speed: 2.5 },
+        { x: 1140, y: 192, minX: 1130, maxX: 1320, speed: 2.7 },
+        { x: 1640, y: 102, minX: 1630, maxX: 1820, speed: 2.8 }
+      ],
+      lasers: [
+        { x: 1240, y: 184, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 700, y: 230, kind: 'shield' }]
+    },
+    {
+      name: "Omega Gauntlet",
+      bg1: "#14040e", bg2: "#2e0820", primary: "#ff007f", hazard: "#00f5d4",
+      spawn: { x: 60, y: 390 },
+      portal: { x: 2750, y: 270 },
+      platforms: [
+        { x: 0, y: 460, w: 300, h: 80, type: 'solid' },
+        { x: 370, y: 420, w: 280, h: 24, type: 'ice' },
+        { x: 730, y: 380, w: 140, h: 22, type: 'crumble' },
+        { x: 950, y: 340, w: 150, h: 22, type: 'moving', mx: 150, my: 0, speed: 0.038 },
+        { x: 1330, y: 340, w: 320, h: 24, type: 'solid' },
+        { x: 1730, y: 380, w: 110, h: 20, type: 'bounce' },
+        { x: 1930, y: 250, w: 280, h: 24, type: 'ice' },
+        { x: 2290, y: 280, w: 140, h: 22, type: 'crumble' },
+        { x: 2510, y: 340, w: 340, h: 200, type: 'solid' }
+      ],
+      shards: [
+        { x: 500, y: 370 }, { x: 800, y: 330 }, { x: 1080, y: 280 },
+        { x: 1480, y: 290 }, { x: 1785, y: 270 }, { x: 2060, y: 200 }, { x: 2360, y: 230 }
+      ],
+      bots: [
+        { x: 390, y: 392, minX: 380, maxX: 610, speed: 2.5 },
+        { x: 1350, y: 312, minX: 1340, maxX: 1610, speed: 3.0 },
+        { x: 1950, y: 222, minX: 1940, maxX: 2170, speed: 2.8 }
+      ],
+      lasers: [
+        { x: 1490, y: 304, w: 14, h: 36 },
+        { x: 2070, y: 214, w: 14, h: 36 }
+      ],
+      powerups: [{ x: 1490, y: 250, kind: 'shield' }]
+    },
+    {
+      name: "Core Mainframe",
+      bg1: "#03050c", bg2: "#0a132e", primary: "#00f5d4", hazard: "#ff2a85",
+      spawn: { x: 60, y: 400 },
+      portal: { x: 3050, y: 220 },
+      platforms: [
+        { x: 0, y: 470, w: 280, h: 70, type: 'solid' },
+        { x: 350, y: 430, w: 130, h: 22, type: 'crumble' },
+        { x: 560, y: 390, w: 150, h: 22, type: 'moving', mx: 150, my: -40, speed: 0.04 },
+        { x: 940, y: 330, w: 300, h: 24, type: 'ice' },
+        { x: 1320, y: 380, w: 110, h: 20, type: 'bounce' },
+        { x: 1520, y: 240, w: 280, h: 24, type: 'solid' },
+        { x: 1880, y: 260, w: 130, h: 22, type: 'crumble' },
+        { x: 2090, y: 290, w: 130, h: 22, type: 'crumble' },
+        { x: 2300, y: 320, w: 160, h: 22, type: 'moving', mx: 160, my: -30, speed: 0.042 },
+        { x: 2700, y: 290, w: 440, h: 250, type: 'solid' }
+      ],
+      shards: [
+        { x: 415, y: 380 }, { x: 680, y: 310 }, { x: 1080, y: 280 },
+        { x: 1375, y: 270 }, { x: 1650, y: 190 }, { x: 1945, y: 210 },
+        { x: 2155, y: 240 }, { x: 2440, y: 230 }
+      ],
+      bots: [
+        { x: 960, y: 302, minX: 950, maxX: 1200, speed: 2.9 },
+        { x: 1540, y: 212, minX: 1530, maxX: 1760, speed: 3.1 },
+        { x: 2730, y: 262, minX: 2710, maxX: 2990, speed: 3.2 }
+      ],
+      lasers: [
+        { x: 1090, y: 294, w: 14, h: 36 },
+        { x: 1660, y: 204, w: 14, h: 36 },
+        { x: 2860, y: 254, w: 14, h: 36 }
+      ],
+      powerups: [
+        { x: 1090, y: 240, kind: 'shield' },
+        { x: 2440, y: 190, kind: 'shield' }
+      ]
+    }
+  ];
+
+  // Game State
+  let currentZoneIdx = 0;
+  let score = 0;
+  let lives = 3;
+  let gameState = 'menu'; // 'menu', 'playing', 'won', 'gameover'
+  let tick = 0;
+  let camX = 0;
+
+  // Active Level Entities
+  let platforms = [];
+  let shards = [];
+  let bots = [];
+  let lasers = [];
+  let powerups = [];
+  let particles = [];
+  let portal = { x: 0, y: 0, w: 42, h: 64 };
+
+  // Player
+  const player = {
+    x: 60, y: 300, w: 28, h: 36,
+    vx: 0, vy: 0,
+    speed: 4.6,
+    jumpForce: -11.8,
+    grounded: false,
+    jumpsLeft: 2,
+    onIce: false,
+    shield: false,
+    invuln: 0
+  };
+
+  // Input
+  const keys = { left: false, right: false, jumpPressed: false };
+  window.addEventListener('keydown', (e) => {
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = true;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = true;
+    if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) {
+      if (!keys.jumpPressed) tryJump();
+      keys.jumpPressed = true;
+      e.preventDefault();
+    }
+    if (e.code === 'KeyR' && gameState === 'playing') loadZone(currentZoneIdx);
+  });
+  window.addEventListener('keyup', (e) => {
+    if (['ArrowLeft', 'KeyA'].includes(e.code)) keys.left = false;
+    if (['ArrowRight', 'KeyD'].includes(e.code)) keys.right = false;
+    if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) keys.jumpPressed = false;
+  });
+
+  // Touch Controls
+  const bindTouch = (id, downFn, upFn) => {
+    const el = document.getElementById(id);
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); downFn(); });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); upFn(); });
+  };
+  bindTouch('t-left', () => keys.left = true, () => keys.left = false);
+  bindTouch('t-right', () => keys.right = true, () => keys.right = false);
+  bindTouch('t-jump', () => tryJump(), () => {});
+
+  function spawnParticles(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.5) * 6,
+        life: 25 + Math.random() * 15,
+        color
+      });
+    }
+  }
+
+  function tryJump() {
+    if (gameState !== 'playing') return;
+    if (player.jumpsLeft > 0) {
+      player.vy = player.jumpForce;
+      player.grounded = false;
+      player.jumpsLeft--;
+      playTone(player.jumpsLeft === 1 ? 360 : 520, 'triangle', 0.12);
+      spawnParticles(player.x + player.w / 2, player.y + player.h, ZONES[currentZoneIdx].primary, 8);
+    }
+  }
+
+  function loadZone(idx) {
+    currentZoneIdx = idx;
+    const z = ZONES[idx];
+    document.documentElement.style.setProperty('--accent', z.primary);
+
+    platforms = z.platforms.map(p => ({
+      ...p,
+      baseX: p.x,
+      baseY: p.y,
+      dx: 0,
+      dy: 0,
+      crumbleTimer: 0,
+      broken: false,
+      respawnTimer: 0
+    }));
+    shards = z.shards.map(s => ({ ...s, collected: false }));
+    bots = z.bots.map(b => ({ ...b, w: 30, h: 28, dir: 1 }));
+    lasers = z.lasers.map(l => ({ ...l }));
+    powerups = z.powerups.map(p => ({ ...p, collected: false }));
+    portal = { x: z.portal.x, y: z.portal.y, w: 42, h: 64 };
+    particles = [];
+
+    player.x = z.spawn.x;
+    player.y = z.spawn.y;
+    player.vx = 0;
+    player.vy = 0;
+    player.grounded = false;
+    player.jumpsLeft = 2;
+    player.invuln = 45;
+    camX = 0;
+
+    updateHUD();
+    renderZoneGrid();
+  }
+
+  function updateHUD() {
+    const z = ZONES[currentZoneIdx];
+    const collected = shards.filter(s => s.collected).length;
+    hudZone.textContent = `${currentZoneIdx + 1} / ${ZONES.length}`;
+    hudShards.textContent = `${collected} / ${shards.length}`;
+    hudLives.textContent = lives;
+    hudScore.textContent = score;
+    zoneSubtitle.textContent = `Zone ${currentZoneIdx + 1}: ${z.name}`;
+  }
+
+  function renderZoneGrid() {
+    zoneGrid.innerHTML = '';
+    ZONES.forEach((z, idx) => {
+      const card = document.createElement('div');
+      card.className = 'zone-card' + (idx === currentZoneIdx ? ' active' : '');
+      card.innerHTML = `<div class="z-num" style="color:${z.primary}">ZONE ${idx + 1}</div><div class="z-name">${z.name}</div>`;
+      card.onclick = () => {
+        lives = 3;
+        loadZone(idx);
+        overlay.classList.add('hidden');
+        gameState = 'playing';
+      };
+      zoneGrid.appendChild(card);
+    });
+  }
+
+  function showMenu(title, desc, btnText, nextAction) {
+    gameState = 'menu';
+    ovTitle.textContent = title;
+    ovDesc.textContent = desc;
+    ovAction.textContent = btnText;
+    ovAction.onclick = nextAction;
+    renderZoneGrid();
+    overlay.classList.remove('hidden');
+  }
+
+  document.getElementById('btn-zones').onclick = () => {
+    showMenu('SELECT ZONE', 'Jump directly into any of the 11 Cyber Jumper zones.', `Resume Zone ${currentZoneIdx + 1}`, () => {
+      overlay.classList.add('hidden');
+      gameState = 'playing';
+    });
+  };
+
+  document.getElementById('btn-restart').onclick = () => {
+    loadZone(currentZoneIdx);
+    overlay.classList.add('hidden');
+    gameState = 'playing';
+  };
+
+  function damagePlayer() {
+    if (player.invuln > 0) return;
+    if (player.shield) {
+      player.shield = false;
+      player.invuln = 75;
+      playTone(220, 'sawtooth', 0.25);
+      spawnParticles(player.x + 14, player.y + 18, '#38b6ff', 18);
+      return;
+    }
+    lives--;
+    playTone(140, 'sawtooth', 0.35, 0.18);
+    spawnParticles(player.x + 14, player.y + 18, '#ff2a85', 22);
+    updateHUD();
+
+    if (lives <= 0) {
+      showMenu('SYSTEM CRASH', `Final Score: ${score}. Select a zone or try again!`, 'Retry Zone 1', () => {
+        score = 0;
+        lives = 3;
+        loadZone(0);
+        overlay.classList.add('hidden');
+        gameState = 'playing';
+      });
+    } else {
+      const z = ZONES[currentZoneIdx];
+      player.x = z.spawn.x;
+      player.y = z.spawn.y;
+      player.vx = 0;
+      player.vy = 0;
+      player.invuln = 75;
+    }
+  }
+
+  function aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update() {
+    tick++;
+    if (gameState !== 'playing') return;
+
+    const z = ZONES[currentZoneIdx];
+    if (player.invuln > 0) player.invuln--;
+
+    // Update Platforms
+    platforms.forEach(p => {
+      const prevX = p.x;
+      const prevY = p.y;
+      if (p.type === 'moving') {
+        p.x = p.baseX + Math.sin(tick * p.speed) * (p.mx || 0);
+        p.y = p.baseY + Math.sin(tick * p.speed) * (p.my || 0);
+      } else if (p.type === 'crumble') {
+        if (p.crumbleTimer > 0 && !p.broken) {
+          p.crumbleTimer--;
+          if (p.crumbleTimer === 0) {
+            p.broken = true;
+            p.respawnTimer = 150;
+            spawnParticles(p.x + p.w / 2, p.y + 10, z.primary, 12);
+          }
+        } else if (p.broken) {
+          p.respawnTimer--;
+          if (p.respawnTimer <= 0) p.broken = false;
+        }
+      }
+      p.dx = p.x - prevX;
+      p.dy = p.y - prevY;
+    });
+
+    // Horizontal Movement
+    const accel = player.onIce ? 0.28 : 0.85;
+    const friction = player.onIce ? 0.96 : 0.80;
+    if (keys.left) player.vx -= accel;
+    if (keys.right) player.vx += accel;
+    player.vx *= friction;
+    if (Math.abs(player.vx) > player.speed) player.vx = Math.sign(player.vx) * player.speed;
+    if (Math.abs(player.vx) < 0.05) player.vx = 0;
+
+    player.x += player.vx;
+    if (player.x < 0) { player.x = 0; player.vx = 0; }
+
+    // Horizontal Collision
+    platforms.forEach(p => {
+      if (p.broken) return;
+      if (aabb(player, p)) {
+        if (player.vx > 0) player.x = p.x - player.w;
+        else if (player.vx < 0) player.x = p.x + p.w;
+        player.vx = 0;
+      }
+    });
+
+    // Vertical Movement & Gravity
+    player.vy += 0.55;
+    if (player.vy > 14) player.vy = 14;
+    player.y += player.vy;
+    player.grounded = false;
+    player.onIce = false;
+
+    // Vertical Collision
+    platforms.forEach(p => {
+      if (p.broken) return;
+      if (aabb(player, p)) {
+        if (player.vy >= 0) {
+          player.y = p.y - player.h;
+          if (p.type === 'bounce') {
+            player.vy = -16.5;
+            player.jumpsLeft = 1;
+            playTone(620, 'sine', 0.16);
+            spawnParticles(player.x + 14, player.y + 36, '#ffe600', 12);
+          } else {
+            player.vy = 0;
+            player.grounded = true;
+            player.jumpsLeft = 2;
+            player.x += p.dx;
+            player.y += p.dy;
+            if (p.type === 'ice') player.onIce = true;
+            if (p.type === 'crumble' && p.crumbleTimer === 0) p.crumbleTimer = 32;
+          }
+        } else if (player.vy < 0) {
+          player.y = p.y + p.h;
+          player.vy = 0;
+        }
+      }
+    });
+
+    // Pit Fall
+    if (player.y > canvas.height + 60) {
+      damagePlayer();
+      return;
+    }
+
+    // Collect Shards
+    shards.forEach(s => {
+      if (!s.collected && aabb(player, { x: s.x - 10, y: s.y - 10, w: 20, h: 20 })) {
+        s.collected = true;
+        score += 100;
+        playTone(780, 'sine', 0.1);
+        spawnParticles(s.x, s.y, z.primary, 10);
+        updateHUD();
+      }
+    });
+
+    // Collect Powerups
+    powerups.forEach(pw => {
+      if (!pw.collected && aabb(player, { x: pw.x - 12, y: pw.y - 12, w: 24, h: 24 })) {
+        pw.collected = true;
+        player.shield = true;
+        score += 150;
+        playTone(660, 'triangle', 0.2);
+        spawnParticles(pw.x, pw.y, '#38b6ff', 15);
+        updateHUD();
+      }
+    });
+
+    // Update Bots
+    bots.forEach(b => {
+      b.x += b.speed * b.dir;
+      if (b.x <= b.minX || b.x + b.w >= b.maxX) b.dir *= -1;
+      if (aabb(player, b)) {
+        // Stomp check
+        if (player.vy > 1 && player.y + player.h - player.vy <= b.y + 10) {
+          b.x = -9999; // Defeated
+          player.vy = -10;
+          score += 200;
+          playTone(440, 'square', 0.14);
+          spawnParticles(player.x + 14, player.y + 36, z.hazard, 16);
+          updateHUD();
+        } else {
+          damagePlayer();
+        }
+      }
+    });
+
+    // Lasers
+    lasers.forEach(l => {
+      if (aabb(player, l)) damagePlayer();
+    });
+
+    // Portal Win Check
+    if (aabb(player, portal)) {
+      score += 500;
+      playTone(880, 'triangle', 0.3);
+      updateHUD();
+      if (currentZoneIdx + 1 < ZONES.length) {
+        const nextIdx = currentZoneIdx + 1;
+        showMenu(
+          `ZONE ${currentZoneIdx + 1} CLEARED!`,
+          `Up next: Zone ${nextIdx + 1} — ${ZONES[nextIdx].name}`,
+          `Enter Zone ${nextIdx + 1}`,
+          () => {
+            loadZone(nextIdx);
+            overlay.classList.add('hidden');
+            gameState = 'playing';
+          }
+        );
+      } else {
+        showMenu(
+          'ALL 11 ZONES CONQUERED!',
+          `You beat Core Mainframe! Total Score: ${score}`,
+          'Play Again from Zone 1',
+          () => {
+            score = 0;
+            lives = 3;
+            loadZone(0);
+            overlay.classList.add('hidden');
+            gameState = 'playing';
+          }
+        );
+      }
+    }
+
+    // Particles
+    particles.forEach(pt => {
+      pt.x += pt.vx;
+      pt.y += pt.vy;
+      pt.life--;
+    });
+    particles = particles.filter(pt => pt.life > 0);
+
+    // Smooth Camera Follow
+    const targetCam = Math.max(0, player.x - canvas.width * 0.35);
+    camX += (targetCam - camX) * 0.12;
+  }
+
+  function draw() {
+    const z = ZONES[currentZoneIdx];
+
+    // Background Gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    grad.addColorStop(0, z.bg1);
+    grad.addColorStop(1, z.bg2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Parallax Cyber Grid
+    ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+    ctx.lineWidth = 1;
+    const gridSize = 48;
+    const offsetX = -(camX * 0.4) % gridSize;
+    for (let x = offsetX; x < canvas.width; x += gridSize) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+    }
+    for (let y = 0; y < canvas.height; y += gridSize) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+    }
+
+    ctx.save();
+    ctx.translate(-camX, 0);
+
+    // Draw Platforms
+    platforms.forEach(p => {
+      if (p.broken) return;
+      ctx.save();
+      if (p.type === 'crumble' && p.crumbleTimer > 0) {
+        ctx.translate((Math.random() - 0.5) * 4, 0);
+      }
+      let fill = '#131b36';
+      let stroke = z.primary;
+      if (p.type === 'ice') { fill = '#123c52'; stroke = '#72efdd'; }
+      if (p.type === 'bounce') { fill = '#3b3208'; stroke = '#ffe600'; }
+      if (p.type === 'crumble') { fill = '#2e1226'; stroke = '#ff2a85'; }
+
+      ctx.fillStyle = fill;
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h);
+      ctx.restore();
+    });
+
+    // Draw Shards
+    shards.forEach(s => {
+      if (s.collected) return;
+      const bob = Math.sin(tick * 0.08 + s.x) * 4;
+      ctx.save();
+      ctx.translate(s.x, s.y + bob);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = z.primary;
+      ctx.shadowColor = z.primary;
+      ctx.shadowBlur = 10;
+      ctx.fillRect(-7, -7, 14, 14);
+      ctx.restore();
+    });
+
+    // Draw Powerups (Shield)
+    powerups.forEach(pw => {
+      if (pw.collected) return;
+      const bob = Math.sin(tick * 0.07) * 4;
+      ctx.beginPath();
+      ctx.arc(pw.x, pw.y + bob, 11, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(56, 182, 255, 0.25)';
+      ctx.fill();
+      ctx.strokeStyle = '#38b6ff';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    });
+
+    // Draw Lasers
+    lasers.forEach(l => {
+      const pulse = 0.7 + Math.sin(tick * 0.2) * 0.3;
+      ctx.fillStyle = z.hazard;
+      ctx.globalAlpha = pulse;
+      ctx.shadowColor = z.hazard;
+      ctx.shadowBlur = 14;
+      ctx.fillRect(l.x, l.y, l.w, l.h);
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    });
+
+    // Draw Bots
+    bots.forEach(b => {
+      if (b.x < -1000) return;
+      ctx.fillStyle = '#1b1026';
+      ctx.strokeStyle = z.hazard;
+      ctx.lineWidth = 2;
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+      // Glowing Visor
+      ctx.fillStyle = z.hazard;
+      const eyeX = b.dir > 0 ? b.x + 16 : b.x + 4;
+      ctx.fillRect(eyeX, b.y + 8, 10, 5);
+    });
+
+    // Draw Extraction Portal
+    ctx.save();
+    ctx.strokeStyle = z.primary;
+    ctx.lineWidth = 3;
+    ctx.shadowColor = z.primary;
+    ctx.shadowBlur = 16;
+    ctx.strokeRect(portal.x, portal.y, portal.w, portal.h);
+    ctx.fillStyle = 'rgba(0, 245, 212, 0.16)';
+    ctx.fillRect(portal.x, portal.y, portal.w, portal.h);
+    ctx.restore();
+
+    // Draw Player
+    if (!(player.invuln > 0 && Math.floor(tick / 4) % 2 === 0)) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(player.x, player.y, player.w, player.h);
+      // Cyber Visor
+      ctx.fillStyle = z.primary;
+      const visorX = player.vx >= 0 ? player.x + 12 : player.x + 3;
+      ctx.fillRect(visorX, player.y + 8, 13, 6);
+
+      if (player.shield) {
+        ctx.beginPath();
+        ctx.arc(player.x + player.w / 2, player.y + player.h / 2, 26, 0, Math.PI * 2);
+        ctx.strokeStyle = '#38b6ff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    }
+
+    // Draw Particles
+    particles.forEach(pt => {
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life / 40);
+      ctx.fillRect(pt.x, pt.y, 4, 4);
+    });
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // Init
+  loadZone(0);
+  showMenu(
+    'CYBER JUMPER',
+    'Select any of the 11 Zones below or press Start to begin your run.',
+    'Start Zone 1',
+    () => {
+      overlay.classList.add('hidden');
+      gameState = 'playing';
+    }
+  );
+  loop();
+})();
+</script>
+</body>
+</html>
